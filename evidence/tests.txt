@@ -1,0 +1,11 @@
+test_constraints_all_fail_and_no_changes (test_sql.SQLTests.test_constraints_all_fail_and_no_changes) ... ok
+test_normalization_rolls_back (test_sql.SQLTests.test_normalization_rolls_back) ... ok
+test_queries_and_outer_join (test_sql.SQLTests.test_queries_and_outer_join) ... ok
+test_tables_and_relations (test_sql.SQLTests.test_tables_and_relations) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.062s
+
+OK
+
+Exit code: 0

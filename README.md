@@ -45,3 +45,11 @@ Q01·Q02는 WHERE/ORDER BY/LIMIT 단순 질의, Q03·Q04는 INNER JOIN, Q05는 L
 - DELETE CASCADE와 RESTRICT를 다르게 고른 이유는?
 
 SQLite는 별도 서버 없이 재현하기 쉬워 선택했습니다. ORM·VIEW·프로시저·트리거를 사용하지 않습니다. 보너스 인덱스 성능 비교는 필수 범위에 포함하지 않았습니다. 코디세이 공식 평가 요청은 별도 단계입니다.
+
+## 가장 먼저 보호할 무결성 제약
+
+현장 작업 DB에서는 work_orders.client_id의 외래 키를 우선 보호합니다. 유효한 고객이 없는 작업은 연락·배정·청구에서 주인을 찾을 수 없고 INNER JOIN 집계에서 누락될 수 있습니다. NOT NULL로 미입력도 차단하고 ON DELETE RESTRICT로 작업이 남아 있는 고객의 삭제도 차단합니다. 어떤 제약이든 동일하다는 뜻은 아니며, 고객 없는 작업이 실제 배정에서 유실되는 위험을 먼저 막는 선택입니다. work_logs.order_id는 작업에 속하는 1:N 관계라 부모 삭제 시 연결된 실습 기록을 함께 삭제합니다.
+
+clients와 technicians는 INTEGER 식별자와 TEXT 업무 코드/이름, work_orders는 INTEGER FK·분 단위 정수·TEXT 상태/설명, work_logs는 INTEGER 작업 FK·분 단위 정수·TEXT 내용을 사용합니다. 고객 이름을 바꿀 때 고객 행 1건만 수정하면 여러 작업에서 같은 이름을 유지하는 정규화 구조입니다. LEFT JOIN에서 작업 없는 고객도 표시하려면 COUNT(work_orders.id)를 사용하고 NULL은 세지 않습니다. INNER JOIN에서는 그 고객 자체가 제외됩니다. 서브쿼리의 중간 결과·조회 횟수는 EXPLAIN QUERY PLAN으로 확인하며 연결 열에 인덱스를 검토합니다.
+
+[쿼리 결과](evidence/sql-results.txt)와 [실제 제약 오류 및 깨진 조인 재현](evidence/constraints-recheck.md)는 운영자가 작업 조회·정체 확인, 관리자가 고객별 건수와 시간 합계를 보는 데 사용합니다. 깨진 화면을 설명할 때는 테스트 복사본에서 외래 키 검사 비활성 상황을 별도로 재현하고 LEFT JOIN의 NULL과 INNER JOIN에서 사라지는 행을 비교합니다. 실제 DB에는 PRAGMA foreign_keys = ON을 새 연결마다 실행합니다. PostgreSQL은 해당 PRAGMA 없이 FK를 강제하고, MySQL도 지원 엔진에서 FK를 강제하며 자동 증가 및 문자열 타입 구문이 다릅니다. 실패 시험 뒤 해당 트랜잭션은 롤백하고 다음 실습용 원본을 보존합니다.

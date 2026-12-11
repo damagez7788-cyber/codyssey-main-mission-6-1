@@ -14,6 +14,29 @@ python3 -m unittest discover -s tests -v
 
 SQL을 별도 도구에서 실행하려면 새 학습용 SQLite DB에서 schema.sql → sample_data.sql → queries.sql 순으로 실행하세요. 모든 연결에 `PRAGMA foreign_keys=ON`이 필요합니다. Q09·Q10은 UPDATE·DELETE라 표본이 바뀝니다. 기존 업무 DB에서 실행하지 않습니다. 한 번 실행한 결과를 재현할 때는 새 DB를 만듭니다.
 
+## 모든 컬럼의 타입과 제약 선택 이유
+
+| 컬럼 | 타입·패턴·제약 | 이유 |
+| --- | --- | --- |
+| clients.id | INTEGER PRIMARY KEY | 이름을 바꿔도 작업에 연결하는 숫자 식별자는 유지 |
+| clients.code | TEXT NOT NULL UNIQUE | 영문·숫자 및 앞자리 0을 유지하며 운영 코드 중복과 공란(Null)을 차단. 해당 패턴의 별도 CHECK는 없음 |
+| clients.label | TEXT NOT NULL | 한글 등을 포함한 고객 표기. 고객 이름이 서로 같을 수 있어 유일 조건 없음 |
+| technicians.id | INTEGER PRIMARY KEY | 같은 이름을 가진 담당자도 안정된 정수 키로 구별 |
+| technicians.code | TEXT NOT NULL UNIQUE | 운영에서 쓰는 문자·숫자 코드를 데이터 중복 없이 보관 |
+| technicians.label | TEXT NOT NULL | 담당자 표시 이름은 문자열, 누락(Null)은 막고 동명이인은 허용 |
+| work_orders.id | INTEGER PRIMARY KEY | 작업 기록에서 참조할 고유한 내부 번호. 생성 순번으로도 조회 가능 |
+| work_orders.client_id | INTEGER NOT NULL REFERENCES clients(id) ON DELETE RESTRICT | 고객 키와 타입을 맞추고 미등록 고객이나 진행 작업의 고아 레코드를 방지 |
+| work_orders.technician_id | INTEGER NOT NULL REFERENCES technicians(id) ON DELETE RESTRICT | 배정 담당자가 존재하도록 제약을 걸고 배정 이력을 보호 |
+| work_orders.title | TEXT NOT NULL | 작업 설명으로 사용하므로 문자열이며 제목 누락(Null)을 차단 |
+| work_orders.status | TEXT NOT NULL CHECK | scheduled, in_progress, done만 허용해 집계에서 상태 철자 차이가 생기지 않게 함 |
+| work_orders.estimated_minutes | INTEGER NOT NULL CHECK > 0 | 예상 시간을 분 단위 양의 정수로 저장해 비교·합계·정렬을 단순화 |
+| work_logs.id | INTEGER PRIMARY KEY | 같은 작업과 같은 메모가 있어도 개별 기록을 고유하게 조회 |
+| work_logs.order_id | INTEGER NOT NULL REFERENCES work_orders(id) ON DELETE CASCADE | 모든 작업 기록은 실제 작업에 속하며 학습용 작업을 삭제하면 연결 기록도 정리 |
+| work_logs.note | TEXT NOT NULL | 작업의 짧은 설명으로 쓰는 문자열. 길이 제한은 스키마에서 별도 강제하지 않음 |
+| work_logs.minutes | INTEGER NOT NULL CHECK > 0 | 실제 소요시간을 양의 분 단위로 모아 작업별 합계와 비교에 사용 |
+
+프로덕션에서 **가장 먼저 지킬 제약은 work_orders.client_id의 FOREIGN KEY**입니다. 예를 들어 아직 설치 일정이 남은 고객을 삭제하면 작업이 고아가 되어 고객과의 연결이 필요한 일정·연락·정산에서 행이 빠질 수 있습니다. customer id를 NOT NULL로 강제하고 실제 clients(id)를 요구하며 ON DELETE RESTRICT로 고객 삭제를 먼저 거부합니다. 고객 삭제 요청이 오면 업무 기록을 확인한 후 승인된 보관 절차를 따릅니다. 이 제약의 보호 여부는 실제 존재하지 않는 고객 ID 삽입을 거부하는 테스트와 [조인 누락 재현 결과](evidence/constraints-recheck.md)로 확인했습니다.
+
 ## 관계와 제약
 
 ```mermaid

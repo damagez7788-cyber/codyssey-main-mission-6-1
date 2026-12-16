@@ -3,6 +3,34 @@
 강준권 · 코디세이 본과정 6-1.
 실제 고객·직원 데이터가 없는 가상 현장과 작업 기록을 사용합니다.
 
+## 과제 목표와 확인 위치
+
+아래는 과제에서 연습하는 내용을 구현과 실행 기록에 연결한 설명입니다. 각 항목 끝에서 평가자에게 보여줄 자료를 바로 열 수 있습니다.
+
+### 1. 테이블을 나누고 키로 연결하기
+
+현장·담당자·작업·작업 기록을 따로 관리하고 번호로 연결했습니다. 기본 키는 행의 이름표이고, 외래 키는 연결 대상이 실제로 존재하는지 확인합니다.
+
+**평가자에게 보여줄 곳**
+
+관계 그림과 스키마에 표시한 기본 키·외래 키를 가리킵니다. [테이블 정의](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/schema.sql) · [관계 그림](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/erd.svg)
+
+### 2. 제약으로 잘못된 저장을 막기
+
+중복 코드, 필수 값 누락, 존재하지 않는 연결 같은 잘못된 데이터가 저장되지 않도록 제약을 뒀습니다. 삭제할 때 차단할 관계와 함께 지울 하위 기록도 지정했습니다.
+
+**평가자에게 보여줄 곳**
+
+잘못된 입력이 거부되고 삭제 정책이 검증된 기록을 보여줍니다. [제약 재검증](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/evidence/constraints-recheck.md?plain=1#L5-L11)
+
+### 3. 조회·조인·집계 결과 읽기
+
+조인은 여러 테이블을 연결해 업무 질문에 답하는 방법입니다. INNER JOIN은 연결된 행을, LEFT JOIN은 왼쪽에서 연결 상대가 없는 행도 포함합니다. 집계는 그룹별 합계나 개수를 계산합니다.
+
+**평가자에게 보여줄 곳**
+
+두 조인의 결과를 비교하고 질의 파일에서 집계와 수정·삭제의 위치를 보여줍니다. [질의 10개](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/queries.sql) · [INNER JOIN 결과](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/evidence/sql-results.txt#L8) · [LEFT JOIN 결과](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/evidence/sql-results.txt#L10)
+
 ## 실행 순서와 명령 해석
 
 ```sh

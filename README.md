@@ -5,31 +5,78 @@
 
 ## 과제 목표와 확인 위치
 
-아래는 과제에서 연습하는 내용을 구현과 실행 기록에 연결한 설명입니다. 각 항목 끝에서 평가자에게 보여줄 자료를 바로 열 수 있습니다.
+한 현장에서 작업을 두 번 했을 때 현장 이름은 한 번만 고치고, 작업 시간은 두 건을 합산할 수 있도록 표를 나눴습니다. 아래 예시는 모두 가상 현장과 작업 기록을 사용합니다.
 
-### 1. 테이블을 나누고 키로 연결하기
+### 1. 같은 현장 이름을 여러 곳에 적으면 생기는 문제
 
-현장·담당자·작업·작업 기록을 따로 관리하고 번호로 연결했습니다. 기본 키는 행의 이름표이고, 외래 키는 연결 대상이 실제로 존재하는지 확인합니다.
+작업마다 현장 이름을 복사해 두고 한 줄만 수정해 봤습니다. 같은 `SITE-01`인데도 한 줄에는 새 이름, 다른 줄에는 옛 이름이 남았습니다. 이렇게 같은 정보가 서로 달라지는 문제를 **갱신 이상**이라고 합니다.
 
-**평가자에게 보여줄 곳**
+**구현 내용 및 확인 방법**
 
-관계 그림과 스키마에 표시한 기본 키·외래 키를 가리킵니다. [테이블 정의](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/schema.sql) · [관계 그림](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/erd.svg)
+현장 이름을 `clients` 표에 한 번만 적고 작업에는 현장 번호를 저장했습니다. 관찰 기록에서 수정 전후를 비교하면 현장 이름 한 곳을 바꾼 뒤 작업 1번과 8번에 같은 새 이름이 표시됩니다.
 
-### 2. 제약으로 잘못된 저장을 막기
+**관련 소스코드**
 
-중복 코드, 필수 값 누락, 존재하지 않는 연결 같은 잘못된 데이터가 저장되지 않도록 제약을 뒀습니다. 삭제할 때 차단할 관계와 함께 지울 하위 기록도 지정했습니다.
+- [한 줄만 바꾸는 실험 · `workshop.py` 35~41줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/workshop.py#L35-L41)
+- [분리 전후 결과 · `observations.md` 22~30줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/observations.md?plain=1#L22-L30)
 
-**평가자에게 보여줄 곳**
+### 2. 잘못된 입력을 거절하는 네 가지 규칙
 
-잘못된 입력이 거부되고 삭제 정책이 검증된 기록을 보여줍니다. [제약 재검증](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/evidence/constraints-recheck.md?plain=1#L5-L11)
+**기본 키**는 각 행의 고유 번호이므로 이미 있는 현장 번호 1을 다시 넣을 수 없습니다. **외래 키**는 다른 표에 있는 번호를 참조하므로 존재하지 않는 작업 999번에 기록을 붙일 수 없습니다.
 
-### 3. 조회·조인·집계 결과 읽기
+**NOT NULL**은 현장 이름을 빠뜨려 `NULL`로 넣는 것을 막습니다. **UNIQUE**는 현장 번호가 달라도 `SITE-01`처럼 이미 사용한 코드가 다시 들어오는 것을 막습니다.
 
-조인은 여러 테이블을 연결해 업무 질문에 답하는 방법입니다. INNER JOIN은 연결된 행을, LEFT JOIN은 왼쪽에서 연결 상대가 없는 행도 포함합니다. 집계는 그룹별 합계나 개수를 계산합니다.
+**구현 내용 및 확인 방법**
 
-**평가자에게 보여줄 곳**
+거부 기록에서 기본 키 중복과 현장 코드 중복은 모두 `UNIQUE constraint failed`로 표시됩니다. 오류 끝의 `clients.id`와 `clients.code`를 보면 어느 값이 겹쳤는지 구별할 수 있습니다.
 
-두 조인의 결과를 비교하고 질의 파일에서 집계와 수정·삭제의 위치를 보여줍니다. [질의 10개](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/queries.sql) · [INNER JOIN 결과](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/evidence/sql-results.txt#L8) · [LEFT JOIN 결과](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/evidence/sql-results.txt#L10)
+**관련 소스코드**
+
+- [현장과 작업 기록의 입력 규칙 · `schema.sql` 2~26줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/schema.sql#L2-L26)
+- [네 가지 입력과 오류 · `observations.md` 12~19줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/observations.md?plain=1#L12-L19)
+
+### 3. 현장 업무를 기준으로 표를 나눈 이유
+
+현장별로 예정된 업무량을 파악하고, 누가 작업을 맡았으며 실제로 몇 분이 걸렸는지 확인하고 싶었습니다. 현장과 담당자는 여러 작업에 반복해서 등장하므로 각각 별도 표에 두었습니다. 작업 한 건에 기록을 여러 번 남길 수 있어 예상 시간은 작업에, 실제 시간은 작업 기록에 넣었습니다.
+
+**구현 내용 및 확인 방법**
+
+`work_orders`에서 현장 번호와 담당자 번호를 확인합니다. Q06은 현장별 예상 시간을 더하고, Q07은 작업별 실제 기록을 더해 60분이 넘는 작업만 찾습니다. 두 결과는 합산하는 시간과 묶는 기준이 다릅니다.
+
+**관련 소스코드**
+
+- [네 표의 구조 · `schema.sql` 3~26줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/schema.sql#L3-L26)
+- [예상 시간과 기록 시간 집계 · `queries.sql` 28~36줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/queries.sql#L28-L36)
+
+### 4. 한 현장에 여러 작업을 연결하는 1대다 관계
+
+현장 하나에 작업이 여러 건 속할 수 있는 관계를 **1대다(1:N)**라고 합니다. 작업마다 `client_id`에 현장 번호를 적어 두면 이 번호를 통해 어느 현장의 작업인지 알 수 있습니다.
+
+**구현 내용 및 확인 방법**
+
+샘플에서 작업 1번과 8번의 두 번째 값이 모두 1입니다. 두 작업의 예상 시간은 각각 30분과 100분입니다. Q03에서 두 작업의 현장 이름이 같고 Q06에서 1번 현장이 2건, 총 130분으로 나오는지 확인합니다.
+
+**관련 소스코드**
+
+- [네 표의 연결 관계 그림 · `erd.svg`](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/erd.svg)
+- [현장 1번 · `sample_data.sql` 2줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/sample_data.sql#L2)
+- [두 작업의 현장 번호 · `sample_data.sql` 22~29줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/sample_data.sql#L22-L29)
+- [연결과 합계 결과 · `evidence/sql-results.txt` 8~11줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/evidence/sql-results.txt#L8-L11)
+
+### 5. 조회부터 수정과 삭제까지 SQL을 사용한 목적
+
+**조회**로 진행 중인 작업을 예상 시간이 긴 순서로 찾고, **조인**으로 작업 제목 옆에 현장 이름을 붙였습니다. 작업이 없는 현장까지 보려면 `LEFT JOIN`을 사용합니다. **집계**로 현장별 업무량을 구하고, **서브쿼리**로 전체 평균을 먼저 계산해 평균보다 오래 걸릴 것으로 예상되는 작업을 골랐습니다.
+
+**구현 내용 및 확인 방법**
+
+학습용 데이터의 Q09는 1번 작업 상태를 완료(`done`)로 바꿉니다. Q10은 8번 작업에 달린 기록 중 20번만 지우므로 8번 작업 자체는 남습니다. 결과 마지막 두 줄에서 변경된 작업 번호와 삭제된 기록 번호를 확인합니다.
+
+**관련 소스코드**
+
+- [조회와 조인 · `queries.sql` 3~26줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/queries.sql#L3-L26)
+- [집계와 평균 비교 · `queries.sql` 28~41줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/queries.sql#L28-L41)
+- [수정과 삭제 · `queries.sql` 43~51줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/queries.sql#L43-L51)
+- [실행 결과 · `evidence/sql-results.txt` 6~15줄](https://github.com/damagez7788-cyber/codyssey-main-mission-6-1/blob/main/evidence/sql-results.txt#L6-L15)
 
 ## 실행 순서와 명령 해석
 
